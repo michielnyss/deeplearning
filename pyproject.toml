@@ -1,0 +1,11 @@
+[project]
+name = "dlutils"
+version = "0.1.0"
+dependencies = ["torch", "torchvision", "numpy", "matplotlib", "ipykernel", "seaborn", "scikit-learn", "minisom"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["dlutils"]
