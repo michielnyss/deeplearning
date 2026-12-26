@@ -17,18 +17,16 @@ def _load_style() -> dict:
 
 
 def style_colors() -> list[str]:
-    """Muted colour palette from plot_style.json (blue, orange, teal, red, purple)."""
-    return _load_style()["colors"]
+    """Series colours from plot_style.json (seaborn "deep"), without applying the theme."""
+    return _load_style()["palette"]
 
 
 def set_style():
-    """Greyscale plot theme from plot_style.json (same folder as this file). Returns the greys."""
+    """Plot theme from plot_style.json (same folder as this file). Returns its ten colours, seaborn "deep":
+    0 blue, 1 orange, 2 green, 3 red, 4 purple, 5 brown, 6 pink, 7 grey, 8 sand, 9 light blue."""
     style = _load_style()
-    sns.set_theme(style=style["style"], rc=style["rc"])
-    greys = style["greys"]
-    sns.set_palette(greys)
-    plt.rcParams["axes.prop_cycle"] = plt.cycler(color=greys[:3]) + plt.cycler(linestyle=style["linestyles"])
-    return greys
+    sns.set_theme(style=style["style"], palette=style["palette"], rc=style["rc"])
+    return style["palette"]
 
 
 def seed_all(seed: int):

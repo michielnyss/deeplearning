@@ -1,8 +1,7 @@
 {
   "style": "whitegrid",
-  "greys": ["#000000", "#555555", "#999999", "#CCCCCC"],
-  "linestyles": ["-", "--", "-."],
-  "colors": ["#2F5D8C", "#D0773E", "#2A9D8F", "#B5474B", "#7A6C9D"],
+  "palette": ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B3",
+              "#937860", "#DA8BC3", "#8C8C8C", "#CCB974", "#64B5CD"],
   "rc": {
     "figure.facecolor": "white",
     "axes.facecolor": "white",
@@ -19,9 +18,9 @@
     "axes.titlesize": 12,
     "legend.fontsize": 10,
 
-    "axes.edgecolor": "#3B4252",
-    "axes.labelcolor": "#2E3440",
-    "text.color": "#2E3440",
+    "axes.edgecolor": "#333333",
+    "axes.labelcolor": "#333333",
+    "text.color": "#333333",
     "axes.linewidth": 0.8,
     "axes.spines.top": false,
     "axes.spines.right": false,
@@ -30,8 +29,8 @@
     "grid.linewidth": 0.6,
     "grid.linestyle": "-",
 
-    "xtick.color": "#3B4252",
-    "ytick.color": "#3B4252",
+    "xtick.color": "#333333",
+    "ytick.color": "#333333",
     "xtick.bottom": true,
     "ytick.left": true,
     "xtick.direction": "out",
