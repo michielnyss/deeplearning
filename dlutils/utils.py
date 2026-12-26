@@ -12,9 +12,18 @@ from torchvision import datasets
 import torchvision.transforms as transforms
 
 
+def _load_style() -> dict:
+    return json.loads((Path(__file__).parent / "plot_style.json").read_text(encoding="utf-8"))
+
+
+def style_colors() -> list[str]:
+    """Muted colour palette from plot_style.json (blue, orange, teal, red, purple)."""
+    return _load_style()["colors"]
+
+
 def set_style():
-    """Greyscale plot theme from plot_style.json (same folder as this file)."""
-    style = json.loads((Path(__file__).parent / "plot_style.json").read_text(encoding="utf-8"))
+    """Greyscale plot theme from plot_style.json (same folder as this file). Returns the greys."""
+    style = _load_style()
     sns.set_theme(style=style["style"], rc=style["rc"])
     greys = style["greys"]
     sns.set_palette(greys)
@@ -40,9 +49,29 @@ class ArrayData(Dataset):
     def __getitem__(self, index):
         return self.X[index], self.y[index]
 
+import copy
+
+class EarlyStopping:
+    def __init__(self, patience=10, min_delta=0.0):
+        self.patience = patience
+        self.min_delta = min_delta
+        self.best_loss = float('inf')
+        self.best_state = None
+        self.counter = 0
+
+    def step(self, val_loss, model):
+
+        if val_loss < self.best_loss - self.min_delta:
+            self.best_loss = val_loss
+            self.best_state = copy.deepcopy(model.state_dict())
+            self.counter = 0
+        else:
+            self.counter += 1
+
+        return self.counter > self.patience
 
 def fit(model, train_loader, val_loader, n_epochs, loss_fn, optim_cls=torch.optim.AdamW,
-        metrics=None, print_every: int = 100, **optim_kwargs):
+        metrics=None, print_every: int = 100, early_stopper: EarlyStopping = None, **optim_kwargs):
     """Train on ArrayData loaders. Returns a history dict with the loss (and every metric)
     on the full train and val sets after each epoch.
     optim_cls: any torch optimizer, optim_kwargs: its settings (lr, momentum, ...);
@@ -83,10 +112,17 @@ def fit(model, train_loader, val_loader, n_epochs, loss_fn, optim_cls=torch.opti
                 for name, f in metrics.items():
                     history[f"{split} {name}"].append(f(out, y_))
 
+        if early_stopper is not None:
+            val_loss = loss_fn(out, y_).item()
+            if early_stopper.step(val_loss, model):
+                print(f"stopped at epoch {epoch} with validation loss: {val_loss}")
+                model = model.load_state_dict(early_stopper.best_state)
+                break
+
         if epoch % print_every == 0:
             print(f"epoch {epoch} | " + " | ".join(f"{k} = {v[-1]:.4f}" for k, v in history.items()))
 
-    return history
+    return history, epoch
 
 
 def plot_history(history: dict, title: str = "", logy: bool = False):
