@@ -1,7 +1,7 @@
 [project]
 name = "dlutils"
 version = "0.1.0"
-dependencies = ["torch", "torchvision", "numpy", "pandas", "matplotlib", "ipykernel", "seaborn", "scikit-learn", "minisom", "h5py", "pyarrow", "yfinance"]
+dependencies = ["torch", "torchvision", "numpy", "pandas", "matplotlib", "ipykernel", "seaborn", "scikit-learn", "minisom", "h5py", "pyarrow", "yfinance", "optuna"]
 
 [build-system]
 requires = ["setuptools"]

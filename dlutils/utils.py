@@ -73,7 +73,9 @@ def fit(model, train_loader, val_loader, n_epochs, loss_fn, optim_cls=torch.opti
     """Train on ArrayData loaders. Returns a history dict with the loss (and every metric)
     on the full train and val sets after each epoch.
     optim_cls: any torch optimizer, optim_kwargs: its settings (lr, momentum, ...);
-    L-BFGS trains full batch. metrics: {name: f(output, y) -> float}."""
+    L-BFGS trains full batch. metrics: {name: f(output, y) -> float}.
+    With an early_stopper the model ends with the weights of its best validation epoch,
+    also when training runs for all n_epochs."""
     X_train, y_train = train_loader.dataset.X, train_loader.dataset.y
     X_val, y_val = val_loader.dataset.X, val_loader.dataset.y
     metrics = metrics or {}
@@ -114,28 +116,59 @@ def fit(model, train_loader, val_loader, n_epochs, loss_fn, optim_cls=torch.opti
             val_loss = loss_fn(out, y_).item()
             if early_stopper.step(val_loss, model):
                 print(f"stopped at epoch {epoch} with validation loss: {val_loss}")
-                model = model.load_state_dict(early_stopper.best_state)
                 break
 
         if epoch % print_every == 0:
             print(f"epoch {epoch} | " + " | ".join(f"{k} = {v[-1]:.4f}" for k, v in history.items()))
 
+    if early_stopper is not None and early_stopper.best_state is not None:
+        model.load_state_dict(early_stopper.best_state)
+
     return history, epoch
 
 
 def plot_history(history: dict, title: str = "", logy: bool = False):
-    """One panel per quantity (loss, metrics), train solid and val dashed."""
+    """One panel per quantity (loss, metrics), train solid and val dashed (if there is validation data)."""
     names = list(dict.fromkeys(k.split(" ", 1)[1] for k in history))
     fig, axes = plt.subplots(1, len(names), figsize=(6 * len(names), 4.5), squeeze=False)
     for ax, name in zip(axes[0], names):
         for split, ls in (("train", "-"), ("val", "--")):
-            ax.plot(history[f"{split} {name}"], linestyle=ls, label=split)
+            if f"{split} {name}" in history:
+                ax.plot(history[f"{split} {name}"], linestyle=ls, label=split)
         ax.set_title(f"{title}: {name}" if title else name)
         ax.set_xlabel("epoch")
         if logy:
             ax.set_yscale("log")
         ax.legend()
     plt.tight_layout()
+    plt.show()
+
+
+def plot_loss_grid(runs: dict, ylabel: str = "MSE", ncols: int = 3, logy: bool = True):
+    """One panel per configuration, all on the same axes, with one shared legend.
+    runs: {panel title: {line label: loss per epoch}}, with the same line labels in every panel."""
+    markers = ["o", "s", "^", "D", "v", "P"]
+    linestyles = ["-", "--", "-.", ":", (0, (5, 1, 1, 1, 1, 1)), (0, (8, 2))]   # readable in greyscale
+    markevery = max(1, max(len(loss) for lines in runs.values() for loss in lines.values()) // 8)
+
+    nrows = -(-len(runs) // ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 3.5 * nrows), sharex=True, sharey=True,
+                             squeeze=False, layout="constrained")
+    for i, (ax, (title, lines)) in enumerate(zip(axes.flat, runs.items())):
+        for j, (label, loss) in enumerate(lines.items()):
+            ax.plot(loss, color=f"C{j}", linestyle=linestyles[j % len(linestyles)], linewidth=1,
+                    marker=markers[j % len(markers)], markevery=markevery, markersize=4, label=label)
+        ax.set_title(title)
+        if i + ncols >= len(runs):   # lowest panel of its column
+            ax.set_xlabel("Epoch")
+            ax.tick_params(labelbottom=True)
+    if logy:
+        axes[0, 0].set_yscale("log")   # shared, so it holds for every panel
+    for ax in axes[:, 0]:
+        ax.set_ylabel(ylabel)
+    for ax in axes.flat[len(runs):]:   # unused panels
+        ax.remove()
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="outside lower center", ncols=3)
     plt.show()
 
 
