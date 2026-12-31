@@ -127,6 +127,17 @@ def fit(model, train_loader, val_loader, n_epochs, loss_fn, optim_cls=torch.opti
     return history, epoch
 
 
+def save_runs(runs: dict, path):
+    """Save {name: run} with torch.save, models as their weights (on the CPU). Load with torch.load(path)."""
+    def plain(v):
+        if isinstance(v, nn.Module):
+            return {name: t.cpu() for name, t in v.state_dict().items()}
+        return v.item() if isinstance(v, np.generic) else v
+
+    Path(path).parent.mkdir(exist_ok=True)
+    torch.save({name: {key: plain(v) for key, v in run.items()} for name, run in runs.items()}, path)
+
+
 def plot_history(history: dict, title: str = "", logy: bool = False):
     """One panel per quantity (loss, metrics), train solid and val dashed (if there is validation data)."""
     names = list(dict.fromkeys(k.split(" ", 1)[1] for k in history))
