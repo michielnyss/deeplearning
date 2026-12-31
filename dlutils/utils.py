@@ -172,6 +172,24 @@ def plot_loss_grid(runs: dict, ylabel: str = "MSE", ncols: int = 3, logy: bool =
     plt.show()
 
 
+class TensorLoader:
+    """Batches (X, y) from a dataset loaded once into two tensors on `device`, instead of
+    transforming every image again each epoch. Iterates like a DataLoader."""
+    def __init__(self, dataset: Dataset, batch_size: int, shuffle: bool = False, device="cpu"):
+        X, y = zip(*DataLoader(dataset, batch_size=1000))
+        self.X, self.y = torch.cat(X).to(device), torch.cat(y).to(device)
+        self.dataset, self.batch_size, self.shuffle = dataset, batch_size, shuffle
+
+    def __len__(self):
+        return -(-len(self.X) // self.batch_size)
+
+    def __iter__(self):
+        n = len(self.X)
+        order = torch.randperm(n) if self.shuffle else torch.arange(n)
+        for idx in order.to(self.X.device).split(self.batch_size):
+            yield self.X[idx], self.y[idx]
+
+
 class MnistData:
     """MNIST train/test sets as tensors in [0, 1]; train=False or test=False skips that set (None).
     Stored in notebooks/data, so every notebook shares one download."""
@@ -195,8 +213,13 @@ class MnistData:
         classes = getattr(data, "classes", None)
         return classes[int(label)] if self.class_titles and classes else int(label)
 
-    def get_loaders(self, batch_size: int = 20):
-        """(train_loader, test_loader); None for a set that was not loaded. Train is shuffled."""
+    def get_loaders(self, batch_size: int = 20, device=None):
+        """(train_loader, test_loader); None for a set that was not loaded. Train is shuffled.
+        device: load the full sets into memory there once (TensorLoader), much faster per epoch."""
+        if device is not None:
+            train = TensorLoader(self.train_data, batch_size, True, device) if self.train_data is not None else None
+            test = TensorLoader(self.test_data, batch_size, False, device) if self.test_data is not None else None
+            return train, test
         train = DataLoader(self.train_data, batch_size, shuffle=True) if self.train_data is not None else None
         test = DataLoader(self.test_data, batch_size, shuffle=False) if self.test_data is not None else None
         return train, test
@@ -212,7 +235,7 @@ class MnistData:
 
         fig, axes = plt.subplots(3, 3, figsize=(6, 6))
         for ax, img, label in zip(axes.flat, images, labels):
-            self._show(ax, img)
+            self._show(ax, img.cpu())
             ax.set_title(self._title(data, label))
             ax.axis("off")
         plt.tight_layout()
