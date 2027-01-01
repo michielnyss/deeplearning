@@ -22,6 +22,11 @@ RESULTS = {   # files each notebook makes, relative to notebooks/
     "ConvolutionalNetworks": ["models/cnn.pt"],
     "AutoEncoders": ["models/autoencoder.pt", "models/stacked_autoencoder.pt"],
     "Classification": ["models/diabetes.pt", "data/diabetes.csv"],
+    "NonlinearAutoRegression": ["models/nar_abudhabi.pt"],
+    "NonlinearAutoRegression_Kyzyl": ["models/nar_kyzyl.pt"],
+    "BoltzmannMachines": ["models/rbm.pkl"],
+    "GAN": ["models/gan.pt", "models/digit_classifier.pt"],
+    "VAE": ["models/vae.pt"],   # after GAN: it compares with models/gan.pt
 }
 
 
