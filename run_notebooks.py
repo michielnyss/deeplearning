@@ -27,6 +27,7 @@ RESULTS = {   # files each notebook makes, relative to notebooks/
     "BoltzmannMachines": ["models/rbm.pkl"],
     "GAN": ["models/gan.pt", "models/digit_classifier.pt"],
     "VAE": ["models/vae.pt"],   # after GAN: it compares with models/gan.pt
+    "DiffusionModel": ["models/diffusion.pt", "models/diffusion_finetuned.pt"],
 }
 
 
